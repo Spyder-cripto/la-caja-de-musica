@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>La caja de música</title>
-<meta name="description" content="Un puzle que se resuelve de oído: la cinta de la caja de música tiene tramos pegados del revés. Encuéntralos y dales la vuelta.">
+<meta name="description" content="Un puzle que se resuelve de oído: la cinta de la caja de música tiene trozos pegados del revés. Encuéntralos y dales la vuelta.">
 <meta name="theme-color" content="#ff7fa3">
 <meta property="og:title" content="La caja de música">
 <meta property="og:description" content="La canción suena mal. ¿Sabrás arreglar la cinta de oído?">
@@ -84,18 +84,30 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
 .extra{display:flex;gap:10px;margin-top:14px}
 .extra button{flex:1;min-height:50px;line-height:1.15}
 #bDia{--f:#ffb3d1}#bAzar{--f:#c9b8ff}
-dialog{margin:auto;border:4px solid var(--t);padding:18px;width:min(94vw,520px);color:var(--t);background:#fff;max-height:92vh}
-dialog::backdrop{background:rgba(43,27,77,.45)}
-dialog h2:focus{outline:none}
-dialog h2{font-size:22px;font-weight:900;margin-bottom:8px}
-dialog ol{padding-left:22px;display:grid;gap:8px;line-height:1.4}
-dialog p{margin-top:10px;line-height:1.4}
-dialog form{text-align:center;margin-top:14px}
-dialog .px{--f:#ffd21a;padding:10px 22px}
-.leyenda{display:flex;flex-wrap:wrap;gap:4px}
+#bAyuda{--f:#ffd21a;width:auto;padding:0 12px 0 9px;display:flex;align-items:center;gap:7px;font-size:15px;white-space:nowrap}
+.como summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px}
+.como summary::-webkit-details-marker{display:none}
+.como summary::before{content:"";border:9px solid transparent;border-left:12px solid var(--rosa);border-right:0;transition:transform .15s}
+.como[open] summary::before{transform:rotate(90deg)}
+.como h2{font-size:20px;font-weight:900;line-height:1.2}
+.como h3{font-size:16px;font-weight:900;margin:18px 0 8px}
+.como p,.como li{line-height:1.42}
+.como>p{margin-top:10px}
+.como ol,.como ul{padding-left:22px;display:grid;gap:8px}
+.como [data-ico] .ico{display:inline-block;width:19px;height:19px;vertical-align:-4px;margin-right:5px}
+.ej{padding:10px;background:#f4f0ff}.ej+.ej{margin-top:10px}.ej.mal{background:#ffe9f0}.ej.bien{background:#e7fbe9}
+.fila{display:flex;align-items:center;gap:12px;margin-top:9px}.fila .px{flex:none;--f:#9bf0a6}
+.ej .tira{position:relative;flex:1;display:grid;grid-template-columns:repeat(8,1fr);text-align:center;font-weight:900;font-size:14px;line-height:1.75;color:#6b5a93}
+.ej canvas{display:block;width:100%;height:64px;border-block:3px solid var(--t)}
+.ej .suena{background:var(--azul);color:#fff}
+.ej.mal .tira::after,.ej.bien .tira::after{content:"";box-sizing:border-box;position:absolute;left:25%;width:37.5%;top:-4px;height:72px;border:4px solid var(--rosa);pointer-events:none}
+.ej.bien .tira::after{border-color:var(--verde)}
+#bJugar{--f:#ffd21a;display:block;margin:18px auto 6px;padding:11px 26px;font-size:17px}
+.msg button{text-decoration:underline;text-underline-offset:3px;color:#c2185b;padding:4px 2px}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
 .leyenda span{padding:2px 9px;font-weight:900;border:2px solid var(--t)}
 .papel{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
-@media (max-width:560px){body{padding:10px 8px 30px}.tarjeta{padding:10px 8px}.grupos{grid-template-columns:1fr;gap:10px}.utiles{gap:6px}.rotulo h2{font-size:16px}.rotulo p{font-size:14px}}
+@media (max-width:560px){body{padding:10px 8px 30px}.tarjeta{padding:10px 8px}.grupos{grid-template-columns:1fr;gap:10px}header{flex-wrap:wrap;gap:6px;margin-bottom:8px}h1,.utiles{width:100%}.utiles{gap:8px}#bAyuda{flex:1;justify-content:center}.rotulo h2{font-size:16px}.rotulo p{font-size:14px}}
 </style>
 </head>
 <body>
@@ -104,7 +116,7 @@ dialog .px{--f:#ffd21a;padding:10px 22px}
   <div class="utiles">
     <button id="bVel" class="px chico" aria-label="Velocidad" title="Velocidad"></button>
     <button id="bSon" class="px chico" aria-label="Sonido" title="Sonido"></button>
-    <button id="bAyuda" class="px chico" aria-label="Cómo se juega" title="Cómo se juega"></button>
+    <button id="bAyuda" class="px chico"></button>
   </div>
 </header>
 <main>
@@ -113,7 +125,7 @@ dialog .px{--f:#ffd21a;padding:10px 22px}
     <div class="rotulo"><h2 id="nombre"></h2><button id="cancion" class="cancion"></button><p id="cuenta"></p></div>
     <div id="buena" class="buena" hidden><span>La buena</span><div class="tira"></div></div>
     <div class="mesa">
-      <div id="cinta" class="cinta" tabindex="0" role="group" aria-label="Cinta de ocho compases. Flechas para moverte, mayúsculas y flechas para alargar el tramo"></div>
+      <div id="cinta" class="cinta" tabindex="0" role="group" aria-label="Cinta de ocho casillas. Flechas para moverte, mayúsculas y flechas para alargar el trozo"></div>
       <div id="sel" class="sel" hidden><i></i><i></i></div>
       <div id="cabezal" class="cabezal" hidden></div>
     </div>
@@ -131,21 +143,39 @@ dialog .px{--f:#ffd21a;padding:10px 22px}
       </div>
     </div>
   </section>
+  <details class="tarjeta como" id="como">
+    <summary><h2>Cómo se juega</h2></summary>
+    <p>Suena una canción conocida, pero la cinta tiene trozos pegados del revés. Encuéntralos y dales la vuelta.</p>
+    <h3>Un ejemplo que puedes escuchar</h3>
+    <div class="ej"><p><b>Así tiene que sonar.</b> En este ejemplo, las notas suben una a una.</p><div class="fila"><button class="px chico" aria-label="Escuchar cómo tiene que sonar"></button><div class="tira"></div></div></div>
+    <div class="ej mal"><p><b>Así te la dan.</b> Sube, se tuerce en la casilla 3 y en la 6 vuelve a ir bien. El trozo malo va de la 3 a la 5.</p><div class="fila"><button class="px chico" aria-label="Escuchar la cinta estropeada"></button><div class="tira"></div></div></div>
+    <div class="ej bien"><p><b>Eliges de la 3 a la 5 y pulsas «Del revés».</b> El trozo se da la vuelta y la cinta queda arreglada.</p><div class="fila"><button class="px chico" aria-label="Escuchar la cinta arreglada"></button><div class="tira"></div></div></div>
+    <h3>Paso a paso</h3>
+    <ol>
+      <li><b><i data-ico="oir"></i>Oír la buena.</b> Escucha cómo tiene que sonar la canción.</li>
+      <li><b><i data-ico="tocar"></i>Tocar.</b> Suena tu cinta, y una raya azul marca por dónde va. Fíjate en la primera casilla que suena mal y en la última.</li>
+      <li><b>Elige ese trozo.</b> Toca la primera casilla mala y luego la última, o arrastra el dedo. Queda dentro de un marco rosa.</li>
+      <li><b><i data-ico="H"></i>Del revés.</b> El trozo entero se da la vuelta.</li>
+      <li><b>¿Suena bien?</b> El juego te avisa en cuanto la canción está arreglada. Si no te avisa, falta otro trozo por girar o ese no era: con <b>Deshacer</b> vuelves atrás.</li>
+    </ol>
+    <h3>Si te atascas</h3>
+    <ul>
+      <li><b><i data-ico="ver"></i>Ver la buena</b> pone la cinta correcta encima de la tuya, para comparar los dibujos sin usar el oído.</li>
+      <li><b><i data-ico="pista"></i>Pista</b> dice dónde empieza el siguiente trozo. Si la pulsas otra vez, lo marca entero.</li>
+    </ul>
+    <h3>Y además</h3>
+    <ul>
+      <li>Cada agujero de la cinta es una nota: más arriba, más aguda; más largo, más dura. Cada color es siempre la misma nota.</li>
+      <li>Con un trozo elegido, <b>Tocar</b> toca solo ese trozo.</li>
+      <li><b><i data-ico="V"></i>Cabeza abajo</b> cambia lo agudo por lo grave. Solo sale en algunas cintas, desde la 13.</li>
+      <li>Si la cinta empieza con un trozo lila, ese está bien y no se mueve.</li>
+      <li><b class="est">★</b> Ganas la estrella si arreglas la cinta con los giros justos, sin <b>Pista</b> ni <b>Ver la buena</b>. <b>Oír la buena</b> no quita la estrella.</li>
+    </ul>
+    <p id="leyenda" class="leyenda"></p>
+    <button id="bJugar" class="px">¡A jugar!</button>
+  </details>
   <section class="tarjeta" id="niveles" aria-label="Niveles"></section>
 </main>
-<dialog id="ayuda">
-  <h2 tabindex="-1" autofocus>Cómo se juega</h2>
-  <ol>
-    <li><b>Escucha.</b> Pulsa <b>Tocar</b>. La canción es conocida, pero la cinta tiene tramos pegados del revés.</li>
-    <li><b>Elige un tramo.</b> Toca el compás donde empieza y luego el compás donde acaba, o arrastra el dedo. Con un tramo elegido, <b>Tocar</b> toca solo ese trozo.</li>
-    <li><b>Dale la vuelta.</b> <b>Del revés</b> hace que el tramo suene de atrás adelante. <b>Cabeza abajo</b> cambia lo agudo por lo grave; solo sale en algunas cintas.</li>
-  </ol>
-  <p>Cada agujero es una nota: más arriba, más aguda; más largo, más dura. Cada color es siempre la misma nota. Si la cinta empieza con un trozo lila, ese está bien y no se mueve.</p>
-  <p id="leyenda" class="leyenda"></p>
-  <p><b class="est">★</b> Ganas la estrella si arreglas la cinta con los giros justos, sin pedir pista ni ver la cinta buena. <b>Oír la buena</b> no quita la estrella.</p>
-  <p>¿Sin sonido? Pulsa <b>Ver la buena</b> y compárala con la tuya.</p>
-  <form method="dialog"><button class="px">Entendido</button></form>
-</dialog>
 <script>
 /* Motor de «La caja de música»: canciones, cinta, giros y mínimo exacto. Sin pantalla ni sonido. */
 const Motor = (() => {
@@ -630,11 +660,11 @@ const Papelillos = (() => {
     if (!repetir && g && g.clave === p.clave && Array.isArray(g.hist)) { for (const [i, j, op] of g.hist) { est = Motor.girar(K(), est, i, j, op); hist.push([i, j, op]); } ayudado = !!g.ayudado; if (Motor.igual(est, K().meta)) { hist = []; est = p.est.slice(); ayudado = false; } }
     guardar(); montarCinta(); pintar(); niveles();
     const n = p.i;
-    dice(hist.length ? 'Sigues donde lo dejaste.' : n === 0 ? 'Pulsa <b>Tocar</b> y escucha: hay un tramo pegado del revés.' : n === 12 ? 'Novedad: aquí hay tramos pegados <b>cabeza abajo</b>, con lo agudo y lo grave cambiados.' : n === 18 ? 'Cinta tapada: aquí solo valen tus oídos.' : 'Escucha la cinta y busca dónde se tuerce.');
+    dice(hist.length ? 'Sigues donde lo dejaste.' : !Object.keys(logros).length ? '¿Primera vez? Mira <button data-como>Cómo se juega</button> o pulsa <b>Tocar</b> y escucha.' : n === 0 ? 'Pulsa <b>Tocar</b> y escucha: hay un trozo pegado del revés.' : n === 12 ? 'Novedad: aquí hay trozos pegados <b>cabeza abajo</b>, con lo agudo y lo grave cambiados.' : n === 18 ? 'Cinta tapada: aquí solo valen tus oídos.' : 'Escucha la cinta y busca dónde se tuerce.');
   }
   const guardar = () => graba('partida', { clave: P.clave, nivel: P.i, semilla: P.semilla, hist, ayudado });
   const dice = (t) => { $('msg').innerHTML = '<span>' + t + '</span>'; };
-  const tramo = (a, b) => a === b ? `el compás ${a + 1}` : `del ${a + 1} al ${b + 1}`;
+  const tramo = (a, b) => a === b ? `la casilla ${a + 1}` : `de la ${a + 1} a la ${b + 1}`;
 
   /* ---------- la cinta ---------- */
   const LW = 48, LH = 104;
@@ -681,7 +711,7 @@ const Papelillos = (() => {
     $('bV').hidden = !P.conV; $('mandos').hidden = fin; $('msg').hidden = fin; $('gana').hidden = !fin; $('bDes').disabled = $('bRei').disabled = !hist.length; $('bVer').disabled = !!P.tapada;
     pintarCinta(); pintarBuena(); pintarSel(); botonTocar();
   }
-  const botonTocar = () => rot($('bTocar'), son ? 'parar' : 'tocar', son ? 'Parar' : sel ? 'Tocar tramo' : 'Tocar');
+  const botonTocar = () => rot($('bTocar'), son ? 'parar' : 'tocar', son ? 'Parar' : sel ? 'Tocar trozo' : 'Tocar');
 
   /* ---------- tocar ---------- */
   let son = null;
@@ -700,23 +730,37 @@ const Papelillos = (() => {
     }; requestAnimationFrame(paso);
     window.__caja.ultima = lista;
   }
-  function parar(natural) { if (!son) return; son = null; if (!natural) Sonido.para(); Escena.estado.tocando = false; $('cabezal').hidden = true; [...$('numeros').children].forEach((e) => e.classList.remove('suena')); if (P) botonTocar(); }
+  function parar(natural) { if (!son) return; son = null; if (!natural) Sonido.para(); Escena.estado.tocando = false; $('cabezal').hidden = true; finEjemplo(); [...$('numeros').children].forEach((e) => e.classList.remove('suena')); if (P) botonTocar(); }
+  /* ---------- «Cómo se juega»: el ejemplo de la escala ---------- */
+  const EJ = [[0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 4, 3, 2, 5, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]], ejs = [...document.querySelectorAll('.ej')];
+  function pintarEjemplo() {
+    if (!$('como').open) return;
+    ejs.forEach((d, i) => { const t = d.querySelector('.tira'); if (!t.firstChild) EJ[i].forEach((g, q) => { const s = document.createElement('span'); s.append(document.createElement('canvas'), String(q + 1)); t.append(s); }); t.querySelectorAll('canvas').forEach((c, q) => dibuja(c, [[EJ[i][q], 1]], { lo: 0, hi: 7, u: 1 }, { mini: true })); });
+  }
+  const finEjemplo = () => ejs.forEach((d) => { rot(d.querySelector('button'), 'tocar'); d.querySelectorAll('.suena').forEach((s) => s.classList.remove('suena')); });
+  function oirEjemplo(i) {
+    const era = son && son.ej === i; parar(); if (era) return; const v = .42, lista = EJ[i].map((g, q) => ({ t: q * v, m: Motor.midi(g), d: v, g })), t0 = performance.now() + 80, yo = son = { ej: i }, c = ejs[i].querySelectorAll('.tira span');
+    Sonido.tocar(lista); window.__caja.ultima = lista; rot(ejs[i].querySelector('button'), 'parar'); botonTocar();
+    const paso = () => { if (son !== yo) return; const a = (performance.now() - t0) / 1000; if (a >= 8 * v + .2) { parar(true); return; } c.forEach((s, q) => s.classList.toggle('suena', q === Math.floor(a / v))); requestAnimationFrame(paso); }; requestAnimationFrame(paso);
+  }
+  const verComo = () => { parar(); $('como').open = true; pintarEjemplo(); $('como').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+
   function pulsarTocar() {
     if (girando) return; if (son) { parar(); return; }
-    if (sel) tocar(est.slice(sel[0], sel[1] + 1), sel[0]); else tocar(est, 0, { pre: true, alAcabar: () => { if (P.i === 0 && !hist.length && !sel) dice('¿Dónde se tuerce? Toca el compás donde empieza lo raro y luego donde acaba.'); } });
+    if (sel) tocar(est.slice(sel[0], sel[1] + 1), sel[0]); else tocar(est, 0, { pre: true, alAcabar: () => { if (P.i === 0 && !hist.length && !sel) dice('¿Dónde se tuerce? Toca la casilla donde empieza lo raro y luego la última.'); } });
   }
 
   /* ---------- elegir y girar ---------- */
   function elegir(s, nueva) {
     if (fin || girando) return; sel = s; tierna = nueva !== false; paso = 0; pintarSel(); if (!son) botonTocar();
-    if (s) dice(`Tramo: <b>${tramo(...s)}</b>. ${P.conV ? '¿Del revés o cabeza abajo?' : 'Dale la vuelta con <b>Del revés</b>.'}`);
+    if (s) dice(`Trozo: <b>${tramo(...s)}</b>. ${P.conV ? '¿Del revés o cabeza abajo?' : 'Dale la vuelta con <b>Del revés</b>.'}`);
   }
   const duerme = (ms) => new Promise((r) => setTimeout(r, ms));
   async function girar(op) {
     if (fin || girando) return; if (op === 'V' && !P.conV) return;
-    if (!sel) { dice('Primero elige un tramo: toca un compás, o arrastra por varios.'); return; }
+    if (!sel) { dice('Primero elige un trozo: toca una casilla, o arrastra por varias.'); return; }
     const [a, b] = sel, k = K(), r = Motor.girar(k, est, a, b, op);
-    if (Motor.igual(r, est)) { dice(`Ese tramo suena igual ${op === 'H' ? 'del revés' : 'cabeza abajo'}. No gasta giro.`); return; }
+    if (Motor.igual(r, est)) { dice(`Ese trozo suena igual ${op === 'H' ? 'del revés' : 'cabeza abajo'}. No gasta giro.`); return; }
     parar(); girando = true; Sonido.giro(); est = r; hist.push([a, b, op]); guardar(); $('cuenta').textContent = `Giros: ${hist.length} · se puede en ${P.min}`; $('sel').hidden = true;
     const p = P; await animar(a, b, op, k); if (P !== p) return;
     girando = false; tierna = false; paso = 0;
@@ -737,7 +781,7 @@ const Papelillos = (() => {
     if (girando || fin) return; parar(); const s = Motor.resolver(K(), est, P.conV, 60000); ayudado = true; guardar();
     if (!s) { dice('Te has alejado bastante. Deshaz un par de giros y vuelve a pedirme pista.'); return; }
     const [a, b, op] = s[0], como = op === 'H' ? '<b>Del revés</b>' : '<b>Cabeza abajo</b>';
-    if (paso === 0) { paso = 1; dice(`Queda${s.length === 1 ? '' : 'n'} ${s.length} giro${s.length === 1 ? '' : 's'}. El siguiente empieza en el compás <b>${a + 1}</b>. Otra pista te enseña el tramo.`); }
+    if (paso === 0) { paso = 1; dice(`Queda${s.length === 1 ? '' : 'n'} ${s.length} giro${s.length === 1 ? '' : 's'}. El siguiente empieza en la casilla <b>${a + 1}</b>. Otra pista te enseña el trozo.`); }
     else { sel = [a, b]; tierna = false; pintarSel(); botonTocar(); dice(`Gira ${tramo(a, b)}: ${como}.`); }
   }
 
@@ -776,18 +820,18 @@ const Papelillos = (() => {
   cinta.addEventListener('pointerdown', (e) => { if (fin || girando || e.button) return; dedo = { p: cual(e), va: false }; try { cinta.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } });
   cinta.addEventListener('pointermove', (e) => { if (!dedo) return; const q = cual(e); if (q !== dedo.p) dedo.va = true; if (dedo.va) { const n = [Math.min(q, dedo.p), Math.max(q, dedo.p)]; if (!sel || n[0] !== sel[0] || n[1] !== sel[1]) { elegir(n, false); Sonido.toque(); } } });
   cinta.addEventListener('pointerup', () => { if (!dedo) return; const { p, va } = dedo; dedo = null; if (va) return; Sonido.toque(); const una = sel && sel[0] === sel[1] && tierna;
-    if (una && p !== sel[0]) elegir([Math.min(p, sel[0]), Math.max(p, sel[0])], false); else if (sel && sel[0] === p && sel[1] === p) { elegir(null); dice('Sin tramo elegido: <b>Tocar</b> toca la cinta entera.'); } else elegir([p, p]); });
+    if (una && p !== sel[0]) elegir([Math.min(p, sel[0]), Math.max(p, sel[0])], false); else if (sel && sel[0] === p && sel[1] === p) { elegir(null); dice('Sin trozo elegido: <b>Tocar</b> toca la cinta entera.'); } else elegir([p, p]); });
   cinta.addEventListener('pointercancel', () => { dedo = null; });
   addEventListener('keydown', (e) => {
-    if ($('ayuda').open || !P) return; const z = e.key.toLowerCase();
+    if (!P) return; const z = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && z === 'z') { e.preventDefault(); deshacer(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (z === 'arrowleft' || z === 'arrowright') { if (fin) return; e.preventDefault(); const d = z === 'arrowright' ? 1 : -1; if (!sel) elegir(d > 0 ? [0, 0] : [7, 7]); else if (e.shiftKey) { const b = sel[1] + d; if (b < 8 && b >= sel[0]) elegir([sel[0], b]); } else { const p = Math.max(0, Math.min(7, (d > 0 ? sel[1] : sel[0]) + d)); elegir([p, p]); } }
-    else if (e.key === ' ' && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); if (!fin) pulsarTocar(); }
+    else if (e.key === ' ' && !(e.target.closest && e.target.closest('button,summary'))) { e.preventDefault(); if (!fin) pulsarTocar(); }
     else if (z === 'r') girar('H'); else if (z === 'c') girar('V'); else if (e.key === 'Escape' && sel) elegir(null);
   });
 
   /* ---------- botones ---------- */
-  rot($('bH'), 'H', 'Del revés'); rot($('bV'), 'V', 'Cabeza abajo'); rot($('bDes'), 'des', 'Deshacer'); rot($('bRei'), 'rei', 'Reiniciar'); rot($('bOir'), 'oir', 'Oír la buena'); rot($('bPista'), 'pista', 'Pista'); rot($('bVer'), 'ver', 'Ver la buena'); rot($('bAyuda'), 'ayuda');
+  rot($('bH'), 'H', 'Del revés'); rot($('bV'), 'V', 'Cabeza abajo'); rot($('bDes'), 'des', 'Deshacer'); rot($('bRei'), 'rei', 'Reiniciar'); rot($('bOir'), 'oir', 'Oír la buena'); rot($('bPista'), 'pista', 'Pista'); rot($('bVer'), 'ver', 'Ver la buena'); rot($('bAyuda'), 'ayuda', 'Cómo se juega'); document.querySelectorAll('[data-ico]').forEach((i) => rot(i, i.dataset.ico));
   const util = () => { rot($('bSon'), mudo ? 'mudo' : 'son'); $('bSon').setAttribute('aria-label', mudo ? 'Sonido apagado' : 'Sonido encendido'); $('bSon').style.setProperty('--f', mudo ? '#ffb3b3' : '#c8f7cf'); rot($('bVel'), rapido ? 'rapido' : 'lento'); $('bVel').setAttribute('aria-label', rapido ? 'Velocidad rápida' : 'Velocidad normal'); $('bVel').title = rapido ? 'Velocidad: rápida' : 'Velocidad: normal'; $('bVel').style.setProperty('--f', rapido ? '#ffd21a' : '#fff'); };
   $('bAyuda').style.setProperty('--f', '#d9c9ff');
   $('bTocar').onclick = pulsarTocar; $('bH').onclick = () => girar('H'); $('bV').onclick = () => girar('V'); $('bDes').onclick = deshacer;
@@ -797,10 +841,12 @@ const Papelillos = (() => {
   $('bVer').onclick = () => { viendo = !viendo; if (viendo) { ayudado = true; guardar(); } pintar(); };
   $('cancion').onclick = () => { sabido = true; pintar(); };
   $('bSon').onclick = () => { mudo = !mudo; graba('mudo', mudo); Sonido.silencia(mudo); util(); }; $('bVel').onclick = () => { rapido = !rapido; graba('rapido', rapido); util(); parar(); };
-  $('bAyuda').onclick = () => { parar(); $('ayuda').showModal(); $('ayuda').scrollTop = 0; };
+  $('bAyuda').onclick = verComo; $('msg').addEventListener('click', (e) => { if (e.target.closest('[data-como]')) verComo(); });
+  ejs.forEach((d, i) => { d.querySelector('button').onclick = () => oirEjemplo(i); }); finEjemplo(); $('como').addEventListener('toggle', pintarEjemplo); $('como').open = !Object.keys(logros).length;
+  $('bJugar').onclick = () => { parar(); document.querySelector('header').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   $('leyenda').innerHTML = Motor.NOMBRES.map((n, i) => `<span style="background:${NOTA[i][0]}">${n}</span>`).join('');
   document.addEventListener('visibilitychange', () => { if (document.hidden) { parar(); Sonido.para(); } });
-  let ancho = 0; new ResizeObserver(() => { const w = cinta.offsetWidth; if (w !== ancho && P && !girando) { ancho = w; pintarCinta(); pintarBuena(); pintarSel(); } }).observe(cinta);
+  let ancho = 0; new ResizeObserver(() => { const w = cinta.offsetWidth; if (w !== ancho && P && !girando) { ancho = w; pintarEjemplo(); pintarCinta(); pintarBuena(); pintarSel(); } }).observe(cinta);
   $('titulo').innerHTML = 'LA CAJA DE MÚSICA'.split(' ').map((p, j) => '<span aria-hidden="true">' + [...p].map((l, i) => `<b style="color:${NOTA[(i + j * 3) % 7][1]}">${l}</b>`).join('') + '</span>').join('');
 
   window.__caja = { get P() { return P; }, get est() { return est; }, get hist() { return hist; }, get sel() { return sel; }, get fin() { return fin; }, get girando() { return girando; }, get sonando() { return !!son; }, ultima: null, empezar, deNivel, deSemilla, deHoy };
