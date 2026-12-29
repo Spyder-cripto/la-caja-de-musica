@@ -46,8 +46,10 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
 .cinta{display:grid;touch-action:pan-y;cursor:pointer;border-block:3px solid var(--t);background:var(--t);outline-offset:5px}
 .cinta canvas{display:block;width:100%;height:clamp(118px,30vw,186px);backface-visibility:visible}
 .sel{position:absolute;top:-5px;bottom:-5px;border:4px solid var(--rosa);pointer-events:none}
-.sel i{position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;background:var(--rosa);clip-path:polygon(0 50%,55% 0,55% 32%,100% 32%,100% 68%,55% 68%,55% 100%)}
-.sel i:first-child{left:-11px}.sel i:last-child{right:-11px;transform:scaleX(-1)}
+/* cada flecha es un tirador más grande que su dibujo; --d: cuánto entra en el trozo, para dejar sitio al dedo en los estrechos */
+.sel i{position:absolute;top:50%;width:calc(16px + var(--d,10px));height:84px;margin-top:-42px;pointer-events:auto;touch-action:none;cursor:ew-resize}
+.sel i::before{content:"";position:absolute;left:4px;top:50%;width:22px;height:22px;margin-top:-11px;background:var(--rosa);clip-path:polygon(0 50%,55% 0,55% 32%,100% 32%,100% 68%,55% 68%,55% 100%)}
+.sel i:first-child{left:-17px}.sel i:last-child{right:-17px;transform:scaleX(-1)}
 .tuerce{position:absolute;top:-9px;bottom:-9px;width:14px;margin-left:-7px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none'%3E%3Cpath d='M0-5 5 0 15 10 5 20 0 25' stroke='%232b1b4d' stroke-width='9'/%3E%3Cpath d='M0-5 5 0 15 10 5 20 0 25' stroke='%23ff3d2e' stroke-width='4'/%3E%3C/svg%3E") center/14px 14px repeat-y}
 .cabezal{position:absolute;top:-8px;bottom:-8px;width:4px;margin-left:-2px;background:var(--azul);pointer-events:none}
 .cabezal::before{content:"";position:absolute;left:-5px;top:-4px;border:7px solid transparent;border-top-color:var(--azul)}
@@ -157,7 +159,7 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
     <ol>
       <li><b><i data-ico="oir"></i>Oír la buena.</b> Escucha cómo tiene que sonar la canción.</li>
       <li><b><i data-ico="tocar"></i>Tocar.</b> Suena tu cinta, y una raya azul marca por dónde va. Fíjate en la primera casilla que suena mal y en la última.</li>
-      <li><b>Elige ese trozo.</b> Toca la primera casilla mala y luego la última, o arrastra el dedo. Queda dentro de un marco rosa.</li>
+      <li><b>Elige ese trozo.</b> Toca la primera casilla mala y luego la última, o arrastra el dedo. Queda dentro de un marco rosa. Para ajustarlo, arrastra una de las <b>flechas de los lados</b>, o tócala para añadir una casilla: el otro lado no se mueve.</li>
       <li><b><i data-ico="H"></i>Del revés.</b> El trozo entero se da la vuelta.</li>
       <li><b>¿Suena bien?</b> El juego te avisa en cuanto la canción está arreglada. Si no te avisa, falta otro trozo por girar o ese no era: con <b>Deshacer</b> vuelves atrás.</li>
     </ol>
@@ -770,7 +772,7 @@ const Papelillos = (() => {
   function pintarSel() {
     pintarTuerce();
     const s = $('sel'); s.hidden = !sel || fin; const num = [...$('numeros').children].slice(-8); num.forEach((e, i) => e.classList.toggle('on', !!sel && !fin && i >= sel[0] && i <= sel[1])); if (lila()) $('numeros').firstChild.classList.toggle('on', !!sel && !fin && sel[0] < 0);
-    if (!sel || fin) return; const a = caja(sel[0]), b = caja(sel[1]); s.style.left = a.x - 3 + 'px'; s.style.width = b.x + b.w - a.x + 6 + 'px';
+    if (!sel || fin) return; const a = caja(sel[0]), b = caja(sel[1]); s.style.left = a.x - 3 + 'px'; s.style.width = b.x + b.w - a.x + 6 + 'px'; s.style.setProperty('--d', Math.min(10, (b.x + b.w - a.x) / 4) + 'px');
   }
   function pintar() {
     $('nombre').textContent = P.nombre + (P.dia ? ' · ' + P.dia : ''); const c = $('cancion'), k = K(); c.textContent = sabido || fin ? k.t : '¿Qué canción es?'; c.classList.toggle('oculta', !(sabido || fin)); c.disabled = sabido || fin; c.style.opacity = 1;
@@ -894,6 +896,15 @@ const Papelillos = (() => {
   cinta.addEventListener('pointerup', () => { if (!dedo) return; const { p, va } = dedo; dedo = null; if (va) return; Sonido.toque(); const una = sel && sel[0] === sel[1] && tierna;
     if (una && p !== sel[0]) elegir([Math.min(p, sel[0]), Math.max(p, sel[0])], false); else if (sel && sel[0] === p && sel[1] === p) { elegir(null); dice('Sin trozo elegido: <b>Tocar</b> toca la cinta entera.'); } else elegir([p, p]); });
   cinta.addEventListener('pointercancel', () => { dedo = null; });
+  /* las flechas del marco: arrastrar una mueve solo su lado; tocarla lo corre una casilla hacia fuera. El otro lado no se toca. */
+  [...$('sel').children].forEach((f, lado) => {
+    let d = null; const pon = (q) => { if (q === sel[lado]) return; elegir(lado ? [sel[0], q] : [q, sel[1]], false); Sonido.toque(); }, borde = (i) => { const c = caja(i); return lado ? c.x + c.w : c.x; };
+    f.addEventListener('pointerdown', (e) => { if (fin || girando || !sel || e.button) return; e.preventDefault(); d = { x: e.clientX, borde: borde(sel[lado]), va: false }; try { f.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } });
+    f.addEventListener('pointermove', (e) => { if (!d || !sel) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 6) d.va = true; if (!d.va) return;
+      let q = sel[lado]; for (let i = lado ? sel[0] : lila() ? -1 : 0; i <= (lado ? 7 : sel[1]); i++) if (Math.abs(borde(i) - d.borde - dx) < Math.abs(borde(q) - d.borde - dx)) q = i; pon(q); });
+    f.addEventListener('pointerup', () => { if (!d) return; const { va } = d; d = null; if (va || !sel) return; const q = sel[lado] + (lado ? 1 : -1); if (q <= 7 && q >= (lila() ? -1 : 0)) pon(q); });
+    f.addEventListener('pointercancel', () => { d = null; });
+  });
   addEventListener('keydown', (e) => {
     if (!P) return; const z = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && z === 'z') { e.preventDefault(); deshacer(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
