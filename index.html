@@ -129,7 +129,7 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
     <div class="rotulo"><h2 id="nombre"></h2><button id="cancion" class="cancion"></button><p id="cuenta"></p></div>
     <div id="buena" class="buena" hidden><span>La buena</span><div class="tira"></div></div>
     <div class="mesa">
-      <div id="cinta" class="cinta" tabindex="0" role="group" aria-label="Cinta de ocho casillas. Flechas para moverte, mayúsculas y flechas para alargar el trozo"></div>
+      <div id="cinta" class="cinta" tabindex="0" role="group" aria-label="Cinta partida en casillas. Flechas para moverte, mayúsculas y flechas para alargar el trozo"></div>
       <div id="sel" class="sel" hidden><i></i><i></i></div>
       <div id="tuerce" class="tuerce" hidden></div>
       <div id="cabezal" class="cabezal" hidden></div>
@@ -173,7 +173,6 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
       <li>Cada agujero de la cinta es una nota: más arriba, más aguda; más largo, más dura. Cada color es siempre la misma nota.</li>
       <li>Con un trozo elegido, <b>Tocar</b> toca solo ese trozo.</li>
       <li><b><i data-ico="V"></i>Cabeza abajo</b> cambia lo agudo por lo grave. Solo sale en algunas cintas, desde la 13.</li>
-      <li>Si la cinta empieza con un <b>trozo lila</b>, ese está bien y no se gira. Te sirve de guía: puedes elegirlo para oírlo, solo o junto con las casillas que lo siguen.</li>
       <li><b class="est">★</b> Ganas la estrella si arreglas la cinta con los giros justos, sin <b>Pista</b> ni <b>Ver la buena</b>. <b>Oír la buena</b> no quita la estrella.</li>
     </ul>
     <p id="leyenda" class="leyenda"></p>
@@ -186,24 +185,25 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
 const Motor = (() => {
   /* Notas a la manera ABC: C D E F G A B, minúscula = octava alta, coma = octava baja, z = silencio.
      El número es la duración en unidades; u = unidades por compás; s = segundos por unidad.
+     Las que empiezan antes del primer golpe fuerte van partidas desde esa primera nota: todas las casillas miden lo mismo y ninguna delata su sitio.
      Todas en do mayor, como las cintas de las cajas de música de verdad: así «cabeza abajo» cae siempre en notas de la cinta. */
   const CANCIONES = {
     estrellita: { t: 'Estrellita, ¿dónde estás?', a: 'Popular francesa', u: 4, s: .27, c: 'C2 C2|G2 G2|A2 A2|G4|F2 F2|E2 E2|D2 D2|C4' },
     alegria: { t: 'Himno a la alegría', a: 'Beethoven', u: 8, s: .21, c: 'E2 E2 F2 G2|G2 F2 E2 D2|C2 C2 D2 E2|E3 D1 D4|E2 E2 F2 G2|G2 F2 E2 D2|C2 C2 D2 E2|D3 C1 C4' },
     martinillo: { t: 'Martinillo', a: 'Popular francesa', u: 8, s: .2, c: 'C2 D2 E2 C2|C2 D2 E2 C2|E2 F2 G4|E2 F2 G4|G1 A1 G1 F1 E2 C2|G1 A1 G1 F1 E2 C2|C2 G,2 C4|C2 G,2 C4' },
-    cumple: { t: 'Cumpleaños feliz', a: 'Mildred y Patty Hill', u: 6, s: .25, pre: 'G,1 G,1', c: 'A,2 G,2 C2|B,4 G,1 G,1|A,2 G,2 D2|C4 G,1 G,1|G2 E2 C2|B,2 A,2 F1 F1|E2 C2 D2|C6' },
+    cumple: { t: 'Cumpleaños feliz', a: 'Mildred y Patty Hill', u: 6, s: .25, c: 'G,1 G,1 A,2 G,2|C2 B,4|G,1 G,1 A,2 G,2|D2 C4|G,1 G,1 G2 E2|C2 B,2 A,2|F1 F1 E2 C2|D2 C4' },
     corderito: { t: 'María tenía un corderito', a: 'Popular', u: 8, s: .19, c: 'E2 D2 C2 D2|E2 E2 E4|D2 D2 D4|E2 G2 G4|E2 D2 C2 D2|E2 E2 E2 E2|D2 D2 E2 D2|C8' },
     jingle: { t: 'Jingle Bells', a: 'James Pierpont', u: 8, s: .16, c: 'E2 E2 E4|E2 E2 E4|E2 G2 C3 D1|E8|F2 F2 F3 F1|F2 E2 E2 E1 E1|G2 G2 F2 D2|C8' },
     puente: { t: 'El puente de Londres', a: 'Popular inglesa', u: 8, s: .18, c: 'G3 A1 G2 F2|E2 F2 G4|D2 E2 F4|E2 F2 G4|G3 A1 G2 F2|E2 F2 G4|D4 G4|E2 C6' },
-    cancan: { t: 'Cancán', a: 'Offenbach', u: 4, s: .17, pre: 'C4', c: 'D1 F1 E1 D1|G2 G2|G1 A1 E1 F1|D2 D2|D1 F1 E1 D1|C1 c1 B1 A1|G1 F1 E1 D1|C4' },
+    cancan: { t: 'Cancán', a: 'Offenbach', u: 4, s: .17, c: 'C4|D1 F1 E1 D1|G2 G2|G1 A1 E1 F1|D2 D2|D1 F1 E1 D1|C1 c1 B1 A1|G1 F1 E1 D1|C4' },
     noche: { t: 'Noche de paz', a: 'Franz Gruber', u: 6, s: .22, c: 'G3 A1 G2|E6|G3 A1 G2|E6|d4 d2|B6|c4 c2|G6' },
-    adios: { t: 'Canción del adiós', a: 'Popular escocesa', u: 8, s: .22, pre: 'G,2', c: 'C3 C1 C2 E2|D3 C1 D2 E2|C3 C1 E2 G2|A6 A2|G3 E1 E2 C2|D3 C1 D2 E2|C3 A,1 A,2 G,2|C8' },
+    adios: { t: 'Canción del adiós', a: 'Popular escocesa', u: 8, s: .22, c: 'G,2 C3 C1 C2|E2 D3 C1 D2|E2 C3 C1 E2|G2 A6|A2 G3 E1 E2|C2 D3 C1 D2|E2 C3 A,1 A,2|G,2 C6' },
     rema: { t: 'Rema, rema en tu bote', a: 'Popular', u: 6, s: .2, c: 'C3 C3|C2 D1 E3|E2 D1 E2 F1|G6|c1 c1 c1 G1 G1 G1|E1 E1 E1 C1 C1 C1|G2 F1 E2 D1|C6' },
     minueto: { t: 'Minueto en sol', a: 'Petzold (cuaderno de Anna Magdalena Bach)', u: 6, s: .22, c: 'G2 C1 D1 E1 F1|G2 C2 C2|A2 F1 G1 A1 B1|c2 C2 C2|F2 G1 F1 E1 D1|E2 F1 E1 D1 C1|D2 E1 D1 C1 B,1|C6' },
-    cucaracha: { t: 'La cucaracha', a: 'Popular', u: 6, s: .18, pre: 'G,1 G,1 G,1', c: 'C2 E1 G,1 G,1 G,1|C2 E4|C1 C1 B,1 B,1 A,1 A,1|G,3 G,1 G,1 G,1|B,2 D1 G,1 G,1 G,1|B,2 D4|G1 A1 G1 F1 E1 D1|C6' },
-    adeste: { t: 'Adeste fideles', a: 'Atribuido a J. F. Wade', u: 8, s: .24, pre: 'C2', c: 'C4 G,2 C2|D4 G,4|E2 D2 E2 F2|E4 D2 C2|C4 B,2 A,2|B,2 C2 D2 E2|B,4 A,3 G,1|G,8' },
+    cucaracha: { t: 'La cucaracha', a: 'Popular', u: 6, s: .18, c: 'G,1 G,1 G,1 C2 E1|G,1 G,1 G,1 C2 E1|z3 C1 C1 B,1|B,1 A,1 A,1 G,3|G,1 G,1 G,1 B,2 D1|G,1 G,1 G,1 B,2 D1|z3 G1 A1 G1|F1 E1 D1 C3' },
+    adeste: { t: 'Adeste fideles', a: 'Atribuido a J. F. Wade', u: 8, s: .24, c: 'C2 C4 G,2|C2 D4 G,2|z2 E2 D2 E2|F2 E4 D2|C2 C4 B,2|A,2 B,2 C2 D2|E2 B,4 A,2|z1 G,1 G,6' },
     susana: { t: '¡Oh, Susana!', a: 'Stephen Foster', u: 8, s: .15, c: 'F4 F4|A2 A4 A2|G2 G2 E2 C2|D6 C1 D1|E2 G2 G3 A1|G2 E2 C3 D1|E2 E2 D2 D2|C8' },
-    nana: { t: 'Nana', a: 'Brahms', u: 6, s: .27, pre: 'E1 E1', c: 'G3 E1 E2|G2 z2 E1 G1|c2 B3 A1|A2 G2 D1 E1|F2 D2 D1 E1|F2 z2 D1 F1|B1 A1 G2 B2|c6' },
+    nana: { t: 'Nana', a: 'Brahms', u: 6, s: .27, c: 'E1 E1 G3 E1|E2 G2 z2|E1 G1 c2 B2|z1 A1 A2 G2|D1 E1 F2 D2|D1 E1 F2 z2|D1 F1 B1 A1 G2|B2 c4' },
     serenata: { t: 'Pequeña serenata nocturna', a: 'Mozart', u: 4, s: .2, c: 'c2 z1 G1|c2 z1 G1|c1 G1 c1 e1|g2 z2|f2 z1 d1|f2 z1 d1|f1 d1 B1 d1|G2 z2' },
     largo: { t: 'Sinfonía del Nuevo Mundo', a: 'Dvořák', u: 8, s: .26, c: 'E3 G1 G4|E3 D1 C4|D3 E1 G3 E1|D8|E3 G1 G4|E3 D1 C4|D3 E1 D3 C1|C8' }
   };
@@ -227,8 +227,8 @@ const Motor = (() => {
   /* Una cinta lista para jugar. Los compases que suenan igual comparten número («sonido»). */
   function cinta(id) {
     if (memo[id]) return memo[id];
-    const c = CANCIONES[id], buenos = c.c.split('|').map(compas), pre = c.pre ? compas(c.pre) : [];
-    const gr = buenos.flat().concat(pre).map((x) => x[0]).filter((g) => g !== null);
+    const c = CANCIONES[id], buenos = c.c.split('|').map(compas);
+    const gr = buenos.flat().map((x) => x[0]).filter((g) => g !== null);
     const lo = Math.min(...gr), hi = Math.max(...gr);
     const girarV = (b) => b.map(([g, d]) => [g === null ? null : lo + hi - g, d]);
     const ids = new Map(), sonidos = [];
@@ -243,7 +243,7 @@ const Motor = (() => {
       for (const J of junta) { J[x * N + y] = 1; J[H[y] * N + H[x]] = 1; }
       junta[1][V[x] * N + V[y]] = 1; junta[1][H[V[y]] * N + H[V[x]]] = 1;
     }
-    return memo[id] = { id, ...c, n: meta.length, pre, lo, hi, sonidos, meta, H, V, N, junta };
+    return memo[id] = { id, ...c, n: meta.length, lo, hi, sonidos, meta, H, V, N, junta };
   }
 
   const igual = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
@@ -326,21 +326,21 @@ const NIVELES = [
   {"id":"estrellita","conV":false,"min":4,"est":[5,6,3,1,7,4,0,2]},
   {"id":"alegria","conV":false,"min":4,"est":[11,2,1,8,14,5,5,4]},
   {"id":"martinillo","conV":false,"min":5,"est":[1,10,13,1,0,10,3,4]},
-  {"id":"cumple","conV":false,"min":5,"est":[11,14,7,20,6,0,3,23]},
+  {"id":"cumple","conV":false,"min":5,"est":[4,2,12,0,5,1,6,15]},
   {"id":"corderito","conV":false,"min":5,"est":[6,7,17,4,1,0,3,2]},
   {"id":"jingle","conV":false,"min":5,"est":[14,11,7,6,2,0,17,8]},
   {"id":"puente","conV":false,"min":5,"est":[1,2,8,4,5,0,8,3]},
-  {"id":"cancan","conV":false,"min":6,"est":[2,0,6,13,16,3,7,1]},
+  {"id":"cancan","conV":false,"min":6,"est":[4,8,5,2,0,17,0,3,8]},
   {"id":"noche","conV":false,"min":6,"est":[13,1,1,3,0,0,5,2]},
-  {"id":"adios","conV":false,"min":6,"est":[6,2,4,5,10,1,7,16]},
+  {"id":"adios","conV":false,"min":6,"est":[29,2,4,6,11,5,8,17]},
   {"id":"rema","conV":false,"min":6,"est":[5,0,3,4,9,7,6,12]},
   {"id":"minueto","conV":false,"min":7,"est":[4,0,26,11,17,5,7,14]},
-  {"id":"cucaracha","conV":true,"min":4,"est":[9,25,28,12,15,3,7,20]},
+  {"id":"cucaracha","conV":true,"min":4,"est":[7,17,20,7,10,2,21,15]},
   {"id":"alegria","conV":true,"min":5,"est":[4,2,5,9,2,7,16,1]},
-  {"id":"cumple","conV":true,"min":5,"est":[19,16,22,9,27,7,12,24]},
-  {"id":"adeste","conV":true,"min":5,"est":[4,24,29,27,10,19,16,11]},
+  {"id":"cumple","conV":true,"min":5,"est":[14,8,17,7,22,2,10,19]},
+  {"id":"adeste","conV":true,"min":5,"est":[4,24,31,27,10,19,16,11]},
   {"id":"susana","conV":true,"min":6,"est":[21,18,25,9,23,15,0,10]},
-  {"id":"cancan","conV":true,"min":6,"est":[4,7,19,1,11,12,18,7]},
+  {"id":"cancan","conV":true,"min":6,"est":[19,2,7,10,14,10,13,3,7]},
   {"id":"corderito","conV":false,"min":4,"est":[4,14,11,6,7,7,5,10]},
   {"id":"estrellita","conV":false,"min":5,"est":[1,3,6,2,7,4,0,5]},
   {"id":"jingle","conV":false,"min":5,"est":[11,0,6,8,2,17,14,7]},
@@ -700,18 +700,20 @@ const Papelillos = (() => {
   let mudo = lee('mudo', false), rapido = lee('rapido', false), logros = lee('logros', {});
   const hoy = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
   /* 29-dic-2026: todas revueltas de nuevo, más difíciles. La «b» evita dar por hecha una cinta que se hizo con la fácil. */
-  const claveDe = (i) => 'n' + (i + 1) + 'b', claveDia = () => 'dia b ' + hoy();
+  /* «c»: las seis que llevaban un trozo fijo al principio, ya sin él (también 29-dic) */
+  const SIN_FIJO = ['cumple', 'cancan', 'adios', 'cucaracha', 'adeste', 'nana'], ver = (id) => SIN_FIJO.includes(id) ? 'c' : 'b';
+  const claveDe = (i) => 'n' + (i + 1) + ver(NIVELES[i].id), claveDia = () => 'dia b ' + hoy();
   const deNivel = (i) => ({ ...NIVELES[i], clave: claveDe(i), i, nombre: 'Cinta ' + (i + 1), tapada: i >= 18, titulo: i < 12 });
   const deHoy = () => { const f = new Date(), d = Motor.delDia(f); return { ...d, clave: claveDia(), nombre: 'Cinta del día', dia: f.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) }; };
   function deSemilla(s) {
     const r = Motor.azar(s), id = Motor.ORDEN[Math.floor(r() * Motor.ORDEN.length)], conV = r() < .4, tope = 6;
-    for (let m = r() < .5 ? 5 : tope; m > 4; m--) { const e = Motor.revolver(id, conV, m, s * 8 + m); if (e) return { id, conV, min: m, est: e, clave: 'azar b ' + s, semilla: s, nombre: 'Cinta al azar' }; }
+    for (let m = r() < .5 ? 5 : tope; m > 4; m--) { const e = Motor.revolver(id, conV, m, s * 8 + m); if (e) return { id, conV, min: m, est: e, clave: `azar ${ver(id)} ${s}`, semilla: s, nombre: 'Cinta al azar' }; }
   }
   const K = () => Motor.cinta(P.id);
 
   /* las notas de esta cinta, calculadas en ratos libres antes de que haga falta tocarlas */
   function preparaSon() {
-    const k = K(), l = [...k.pre, ...k.sonidos.flat()].filter((x) => x[0] !== null).map(([g, d]) => [Motor.midi(g), d * k.s]), q = new Map();
+    const k = K(), l = k.sonidos.flat().filter((x) => x[0] !== null).map(([g, d]) => [Motor.midi(g), d * k.s]), q = new Map();
     for (const [m, d] of [...l.map(([m, d]) => [m, d * (rapido ? .6 : 1)]), ...l, ...l.map(([m, d]) => [m - 12, d])]) q.set(m + ' ' + d, [m, d]);
     Sonido.prepara([...q.values()]);
   }
@@ -721,7 +723,7 @@ const Papelillos = (() => {
     if (!repetir && g && g.clave === p.clave && Array.isArray(g.hist)) { for (const [i, j, op] of g.hist) { est = Motor.girar(K(), est, i, j, op); hist.push([i, j, op]); } ayudado = !!g.ayudado; if (Motor.igual(est, K().meta)) { hist = []; est = p.est.slice(); ayudado = false; } }
     guardar(); montarCinta(); pintar(); niveles(); preparaSon();
     const n = p.i;
-    dice(hist.length ? 'Sigues donde lo dejaste.' : !Object.keys(logros).length ? '¿Primera vez? Mira <button data-como>Cómo se juega</button> o pulsa <b>Tocar</b> y escucha.' : n === 0 ? 'Pulsa <b>Tocar</b> y escucha: hay trozos pegados del revés.' : n === 12 ? 'Novedad: aquí hay trozos pegados <b>cabeza abajo</b>, con lo agudo y lo grave cambiados.' : n === 18 ? 'Cinta tapada: aquí solo valen tus oídos.' : K().pre.length ? 'El trozo lila está bien y te sirve de guía: tócalo para elegirlo y oírlo.' : 'Escucha la cinta y busca dónde se tuerce.');
+    dice(hist.length ? 'Sigues donde lo dejaste.' : !Object.keys(logros).length ? '¿Primera vez? Mira <button data-como>Cómo se juega</button> o pulsa <b>Tocar</b> y escucha.' : n === 0 ? 'Pulsa <b>Tocar</b> y escucha: hay trozos pegados del revés.' : n === 12 ? 'Novedad: aquí hay trozos pegados <b>cabeza abajo</b>, con lo agudo y lo grave cambiados.' : n === 18 ? 'Cinta tapada: aquí solo valen tus oídos.' : 'Escucha la cinta y busca dónde se tuerce.');
   }
   const guardar = () => graba('partida', { clave: P.clave, nivel: P.i, semilla: P.semilla, hist, ayudado });
   const dice = (t) => { $('msg').innerHTML = '<span>' + t + '</span>'; };
@@ -733,45 +735,41 @@ const Papelillos = (() => {
     const r = c.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1), w = o.w || c.offsetWidth || 40, h = o.h || c.offsetHeight || 120; if (!r) return;
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const x = c.getContext('2d'); x.setTransform(c.width / LW, 0, 0, c.height / LH, 0, 0);
     if (o.volteada) { x.translate(0, LH); x.scale(1, -1); }
-    const ancho = o.ancho || LW, f = LW / ancho; x.scale(f, 1);
-    x.fillStyle = o.fija ? '#e4dcf7' : o.tapada ? '#ffd9a8' : '#fff6dc'; x.fillRect(0, 0, ancho, LH);
+    const ancho = LW;
+    x.fillStyle = o.tapada ? '#ffd9a8' : '#fff6dc'; x.fillRect(0, 0, ancho, LH);
     x.fillStyle = T; if (!o.mini) for (let X = 4; X < ancho; X += 8) { x.fillRect(X, 3, 3, 3); x.fillRect(X, LH - 6, 3, 3); }
     if (o.tapada) { x.fillStyle = '#f2b978'; for (let j = 0; j < 9; j++) for (let i = 0; i < 4; i++) x.fillRect(i * 12 + (j % 2) * 6 + 1, 14 + j * 9, 5, 2); }
     else {
       const R = k.hi - k.lo + 1, a = Math.min(12, 82 / R), y0 = LH / 2 - R * a / 2, u = LW / k.u;
-      x.fillStyle = o.fija ? '#d3c8ee' : '#f1dfb0'; for (let i = 0; i <= R; i++) x.fillRect(0, y0 + i * a - .4, ancho, .8);
+      x.fillStyle = '#f1dfb0'; for (let i = 0; i <= R; i++) x.fillRect(0, y0 + i * a - .4, ancho, .8);
       let X = 0; for (const [g, d] of notas) { if (g !== null) { const n = NOTA[Motor.color(g)], y = y0 + (k.hi - g) * a, m = o.mini ? 0 : .8; x.fillStyle = T; x.fillRect(X + 1, y, d * u - 2, a); x.fillStyle = n[1]; x.fillRect(X + 1 + (m || .8) + .2, y + 1.2, d * u - 4 - m * .4, a - 2.4); x.fillStyle = n[0]; x.fillRect(X + 2, y + 1.2, d * u - 4 - m * .4, 1.6); } X += d * u; }
     }
-    x.fillStyle = o.fija ? '#a897d6' : '#c9a86a'; for (let y = 1; y < LH; y += 8) x.fillRect(ancho - .9, y, .9, 4.5);
+    x.fillStyle = '#c9a86a'; for (let y = 1; y < LH; y += 8) x.fillRect(ancho - .9, y, .9, 4.5);
   }
-  const durPre = (k) => k.pre.reduce((a, x) => a + x[1], 0);
-  const columnas = (k) => (k.pre.length ? `${Math.max(.5, durPre(k) / k.u)}fr ` : '') + 'repeat(8,1fr)';
+  const columnas = (k) => `repeat(${k.n},1fr)`;
   let hojas = [];
   function montarCinta() {
     const k = K(), c = $('cinta'), n = $('numeros'); c.textContent = ''; n.textContent = ''; c.style.gridTemplateColumns = n.style.gridTemplateColumns = columnas(k); hojas = [];
-    if (k.pre.length) { const p = document.createElement('canvas'); p.className = 'pre'; c.append(p); n.append(document.createElement('span')); }
     for (let i = 0; i < k.n; i++) { const h = document.createElement('canvas'); c.append(h); hojas.push(h); const s = document.createElement('span'); s.textContent = i + 1; n.append(s); }
   }
   function pintarCinta() {
-    const k = K(), pre = lila(); if (pre) dibuja(pre, k.pre, k, { fija: true, ancho: LW * Math.max(.5, durPre(k) / k.u) });
+    const k = K();
     hojas.forEach((h, i) => dibuja(h, k.sonidos[est[i]], k, { tapada: P.tapada && !fin }));
   }
   function pintarBuena() {
     const b = $('buena'); b.hidden = !viendo; $('bVer').classList.toggle('on', viendo); if (!viendo) return;
-    const k = K(), t = b.querySelector('.tira'); t.textContent = ''; t.style.gridTemplateColumns = 'repeat(8,1fr)';
+    const k = K(), t = b.querySelector('.tira'); t.textContent = ''; t.style.gridTemplateColumns = columnas(k);
     k.meta.forEach((s) => { const h = document.createElement('canvas'); t.append(h); dibuja(h, k.sonidos[s], k, { mini: true }); });
   }
-  /* la casilla -1 es el trozo lila del principio: se puede elegir y oír, pero no girar */
-  const lila = () => document.querySelector('#cinta .pre');
-  const caja = (i) => { const h = i < 0 ? lila() : hojas[i], m = $('cinta').parentElement.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - m.left, w: r.width }; };
+  const caja = (i) => { const h = hojas[i], m = $('cinta').parentElement.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - m.left, w: r.width }; };
   /* la pista suave: dónde se tuerce la canción */
   function pintarTuerce() {
-    const t = $('tuerce'), no = roto === null || fin; t.hidden = no; [...$('numeros').children].slice(-8).forEach((e, i) => e.classList.toggle('tor', !no && (i === roto || i === roto + 1)));
+    const t = $('tuerce'), no = roto === null || fin; t.hidden = no; [...$('numeros').children].forEach((e, i) => e.classList.toggle('tor', !no && (i === roto || i === roto + 1)));
     if (!no) { const c = caja(Math.max(0, roto)); t.style.left = c.x + (roto < 0 ? 0 : c.w) + 'px'; }
   }
   function pintarSel() {
     pintarTuerce();
-    const s = $('sel'); s.hidden = !sel || fin; const num = [...$('numeros').children].slice(-8); num.forEach((e, i) => e.classList.toggle('on', !!sel && !fin && i >= sel[0] && i <= sel[1])); if (lila()) $('numeros').firstChild.classList.toggle('on', !!sel && !fin && sel[0] < 0);
+    const s = $('sel'); s.hidden = !sel || fin; const num = [...$('numeros').children]; num.forEach((e, i) => e.classList.toggle('on', !!sel && !fin && i >= sel[0] && i <= sel[1]));
     if (!sel || fin) return; const a = caja(sel[0]), b = caja(sel[1]); s.style.left = a.x - 3 + 'px'; s.style.width = b.x + b.w - a.x + 6 + 'px'; s.style.setProperty('--d', Math.min(10, (b.x + b.w - a.x) / 4) + 'px');
   }
   function pintar() {
@@ -787,14 +785,12 @@ const Papelillos = (() => {
   /* compases: lista de sonidos; donde: en qué compás de la pantalla está cada uno (null = no se señala) */
   function tocar(compases, desde, o = {}) {
     parar(); const k = K(), v = k.s * (rapido && !o.normal ? .6 : 1), lista = []; let t = 0; const ini = [];
-    if (o.pre) for (const [g, d] of k.pre) { if (g !== null) lista.push({ t, m: Motor.midi(g), d: d * v, g }); t += d * v; }
-    const tPre = t; compases.forEach((s) => { ini.push(t); for (const [g, d] of k.sonidos[s]) { if (g !== null) lista.push({ t, m: Motor.midi(g), d: d * v, g }); t += d * v; } });
+    compases.forEach((s) => { ini.push(t); for (const [g, d] of k.sonidos[s]) { if (g !== null) lista.push({ t, m: Motor.midi(g), d: d * v, g }); t += d * v; } });
     Sonido.tocar(lista, o.doble); let q = 0; const yo = son = { fin: o.alAcabar }; Escena.estado.tocando = true; botonTocar();
-    const cab = $('cabezal'), num = [...$('numeros').children].slice(-8), paso = () => {
+    const cab = $('cabezal'), num = [...$('numeros').children], paso = () => {
       if (son !== yo) return; const a = Sonido.reloj();
       while (q < lista.length && lista[q].t <= a) Escena.pulsa(lista[q++].g);
-      if (desde === 0 && tPre && a >= 0 && a < tPre) { const b = caja(-1); cab.hidden = false; cab.style.left = b.x + b.w * a / tPre + 'px'; }
-      if (desde !== null && a >= tPre && ini.length) { let c = 0; while (c + 1 < ini.length && ini[c + 1] <= a) c++; const b = caja(desde + c), f = Math.min(1, (a - ini[c]) / (k.u * v)); cab.hidden = false; cab.style.left = b.x + b.w * f + 'px'; num.forEach((e, i) => e.classList.toggle('suena', i === desde + c)); }
+      if (desde !== null && a >= 0) { let c = 0; while (c + 1 < ini.length && ini[c + 1] <= a) c++; const b = caja(desde + c), f = Math.min(1, (a - ini[c]) / (k.u * v)); cab.hidden = false; cab.style.left = b.x + b.w * f + 'px'; num.forEach((e, i) => e.classList.toggle('suena', i === desde + c)); }
       if (a >= t + .15) { const f = yo.fin; parar(true); if (f) f(); return; }
       requestAnimationFrame(paso);
     }; requestAnimationFrame(paso);
@@ -817,20 +813,18 @@ const Papelillos = (() => {
 
   function pulsarTocar() {
     if (girando) return; if (son) { parar(); return; }
-    if (sel && sel[0] < 0) tocar(est.slice(0, sel[1] + 1), 0, { pre: true }); else if (sel) tocar(est.slice(sel[0], sel[1] + 1), sel[0]); else tocar(est, 0, { pre: true, alAcabar: () => { if (P.i === 0 && !hist.length && !sel) dice('¿Dónde se tuerce? Toca la casilla donde empieza lo raro y luego la última.'); } });
+    if (sel) tocar(est.slice(sel[0], sel[1] + 1), sel[0]); else tocar(est, 0, { alAcabar: () => { if (P.i === 0 && !hist.length && !sel) dice('¿Dónde se tuerce? Toca la casilla donde empieza lo raro y luego la última.'); } });
   }
 
   /* ---------- elegir y girar ---------- */
   function elegir(s, nueva) {
     if (fin || girando) return; sel = s; tierna = nueva !== false; pintarSel(); if (!son) botonTocar();
-    if (s && s[0] < 0) dice(s[1] < 0 ? 'El trozo lila está bien y no se gira. Pulsa <b>Tocar trozo</b> para oírlo.' : `Del trozo lila a la casilla <b>${s[1] + 1}</b>, solo para escuchar. El lila no se gira.`);
-    else if (s) dice(`Trozo: <b>${tramo(...s)}</b>. ${P.conV ? '¿Del revés o cabeza abajo?' : 'Dale la vuelta con <b>Del revés</b>.'}`);
+    if (s) dice(`Trozo: <b>${tramo(...s)}</b>. ${P.conV ? '¿Del revés o cabeza abajo?' : 'Dale la vuelta con <b>Del revés</b>.'}`);
   }
   const duerme = (ms) => new Promise((r) => setTimeout(r, ms));
   async function girar(op) {
     if (fin || girando) return; if (op === 'V' && !P.conV) return;
     if (!sel) { dice('Primero elige un trozo: toca una casilla, o arrastra por varias.'); return; }
-    if (sel[0] < 0) { dice('El trozo lila no se gira. Elige solo casillas con número.'); return; }
     const [a, b] = sel, k = K(), r = Motor.girar(k, est, a, b, op);
     if (Motor.igual(r, est)) { dice(`Ese trozo suena igual ${op === 'H' ? 'del revés' : 'cabeza abajo'}. No gasta giro.`); return; }
     parar(); girando = true; Sonido.giro(); est = r; hist.push([a, b, op]); guardar(); $('cuenta').textContent = `Giros: ${hist.length} · se puede en ${P.min}`; $('sel').hidden = true; paso = 0; roto = null; pintarTuerce();
@@ -852,7 +846,7 @@ const Papelillos = (() => {
   function pista() {
     if (girando || fin) return; parar(); const s = Motor.resolver(K(), est, P.conV, 60000); ayudado = true; guardar();
     /* de menos a más: dónde se tuerce, por dónde empezar, el trozo entero */
-    if (paso === 0) { paso = 1; roto = Motor.tuerce(K(), est, P.conV, s && s[0]); if (roto !== null) { pintarTuerce(); dice((roto < 0 ? 'La canción no empieza por la casilla <b>1</b>.' : roto === 7 ? 'La canción no acaba en la casilla <b>8</b>.' : `Se tuerce entre la casilla <b>${roto + 1}</b> y la <b>${roto + 2}</b>.`) + ' Otra pista te dice más.'); return; } }
+    if (paso === 0) { paso = 1; roto = Motor.tuerce(K(), est, P.conV, s && s[0]); if (roto !== null) { pintarTuerce(); dice((roto < 0 ? 'La canción no empieza por la casilla <b>1</b>.' : roto === est.length - 1 ? `La canción no acaba en la casilla <b>${est.length}</b>.` : `Se tuerce entre la casilla <b>${roto + 1}</b> y la <b>${roto + 2}</b>.`) + ' Otra pista te dice más.'); return; } }
     if (!s) { dice('Te has alejado bastante. Deshaz un par de giros y vuelve a pedirme pista.'); return; }
     const [a, b, op] = s[0], como = op === 'H' ? '<b>Del revés</b>' : '<b>Cabeza abajo</b>';
     if (paso === 1) { paso = 2; dice(`Queda${s.length === 1 ? '' : 'n'} ${s.length} giro${s.length === 1 ? '' : 's'}. Empieza por la casilla <b>${a + 1}</b>. Otra pista marca el trozo.`); }
@@ -869,7 +863,7 @@ const Papelillos = (() => {
     if (sig) pon('bSig', 'Siguiente cinta', () => empezar(deNivel(P.i + 1))); else pon('bSig', 'Otra al azar', alAzar);
     pon('bOtra', 'Repetir', () => empezar(P, true)); pon('bComp', 'Compartir', compartir);
     Papelillos.salva(.6); Escena.estado.fiesta = true;
-    tocar(est, 0, { pre: true, doble: true, normal: true, alAcabar: () => { const s = Sonido.fanfarria(); Papelillos.salva(1.2); Escena.estado.tocando = true; const p = P; setTimeout(() => { if (P === p && fin && !son) { Escena.estado.tocando = Escena.estado.fiesta = false; } }, s * 1000); } });
+    tocar(est, 0, { doble: true, normal: true, alAcabar: () => { const s = Sonido.fanfarria(); Papelillos.salva(1.2); Escena.estado.tocando = true; const p = P; setTimeout(() => { if (P === p && fin && !son) { Escena.estado.tocando = Escena.estado.fiesta = false; } }, s * 1000); } });
   }
   async function compartir() {
     const l = logros[P.clave] || {}, n = hist.length, u = new URL(location.href.split(/[?#]/)[0]); if (P.semilla) u.searchParams.set('c', P.semilla); else if (P.i !== undefined) u.searchParams.set('n', P.i + 1); else u.searchParams.set('dia', '');
@@ -890,7 +884,7 @@ const Papelillos = (() => {
 
   /* ---------- dedo, ratón y teclado ---------- */
   const cinta = $('cinta'); let dedo = null;
-  const cual = (e) => { let m = lila() ? -1 : 0; hojas.forEach((h, i) => { if (e.clientX >= h.getBoundingClientRect().left) m = i; }); return m; };
+  const cual = (e) => { let m = 0; hojas.forEach((h, i) => { if (e.clientX >= h.getBoundingClientRect().left) m = i; }); return m; };
   cinta.addEventListener('pointerdown', (e) => { if (fin || girando || e.button) return; dedo = { p: cual(e), va: false }; try { cinta.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } });
   cinta.addEventListener('pointermove', (e) => { if (!dedo) return; const q = cual(e); if (q !== dedo.p) dedo.va = true; if (dedo.va) { const n = [Math.min(q, dedo.p), Math.max(q, dedo.p)]; if (!sel || n[0] !== sel[0] || n[1] !== sel[1]) { elegir(n, false); Sonido.toque(); } } });
   cinta.addEventListener('pointerup', () => { if (!dedo) return; const { p, va } = dedo; dedo = null; if (va) return; Sonido.toque(); const una = sel && sel[0] === sel[1] && tierna;
@@ -901,14 +895,14 @@ const Papelillos = (() => {
     let d = null; const pon = (q) => { if (q === sel[lado]) return; elegir(lado ? [sel[0], q] : [q, sel[1]], false); Sonido.toque(); }, borde = (i) => { const c = caja(i); return lado ? c.x + c.w : c.x; };
     f.addEventListener('pointerdown', (e) => { if (fin || girando || !sel || e.button) return; e.preventDefault(); d = { x: e.clientX, borde: borde(sel[lado]), va: false }; try { f.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } });
     f.addEventListener('pointermove', (e) => { if (!d || !sel) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 6) d.va = true; if (!d.va) return;
-      let q = sel[lado]; for (let i = lado ? sel[0] : lila() ? -1 : 0; i <= (lado ? 7 : sel[1]); i++) if (Math.abs(borde(i) - d.borde - dx) < Math.abs(borde(q) - d.borde - dx)) q = i; pon(q); });
-    f.addEventListener('pointerup', () => { if (!d) return; const { va } = d; d = null; if (va || !sel) return; const q = sel[lado] + (lado ? 1 : -1); if (q <= 7 && q >= (lila() ? -1 : 0)) pon(q); });
+      let q = sel[lado]; for (let i = lado ? sel[0] : 0; i <= (lado ? est.length - 1 : sel[1]); i++) if (Math.abs(borde(i) - d.borde - dx) < Math.abs(borde(q) - d.borde - dx)) q = i; pon(q); });
+    f.addEventListener('pointerup', () => { if (!d) return; const { va } = d; d = null; if (va || !sel) return; const q = sel[lado] + (lado ? 1 : -1); if (q < est.length && q >= 0) pon(q); });
     f.addEventListener('pointercancel', () => { d = null; });
   });
   addEventListener('keydown', (e) => {
     if (!P) return; const z = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && z === 'z') { e.preventDefault(); deshacer(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (z === 'arrowleft' || z === 'arrowright') { if (fin) return; e.preventDefault(); const d = z === 'arrowright' ? 1 : -1; if (!sel) elegir(d > 0 ? [0, 0] : [7, 7]); else if (e.shiftKey) { const b = sel[1] + d; if (b < 8 && b >= sel[0]) elegir([sel[0], b]); } else { const p = Math.max(lila() ? -1 : 0, Math.min(7, (d > 0 ? sel[1] : sel[0]) + d)); elegir([p, p]); } }
+    if (z === 'arrowleft' || z === 'arrowright') { if (fin) return; e.preventDefault(); const d = z === 'arrowright' ? 1 : -1, u = est.length - 1; if (!sel) elegir(d > 0 ? [0, 0] : [u, u]); else if (e.shiftKey) { const b = sel[1] + d; if (b <= u && b >= sel[0]) elegir([sel[0], b]); } else { const p = Math.max(0, Math.min(u, (d > 0 ? sel[1] : sel[0]) + d)); elegir([p, p]); } }
     else if (e.key === ' ' && !(e.target.closest && e.target.closest('button,summary'))) { e.preventDefault(); if (!fin) pulsarTocar(); }
     else if (z === 'r') girar('H'); else if (z === 'c') girar('V'); else if (e.key === 'Escape' && sel) elegir(null);
   });
@@ -919,7 +913,7 @@ const Papelillos = (() => {
   $('bAyuda').style.setProperty('--f', '#d9c9ff');
   $('bTocar').onclick = pulsarTocar; $('bH').onclick = () => girar('H'); $('bV').onclick = () => girar('V'); $('bDes').onclick = deshacer;
   $('bRei').onclick = () => { if (girando) return; const v = viendo, a = ayudado, s = sabido; empezar(P, true); ayudado = a; sabido = s; viendo = v; guardar(); pintar(); };
-  $('bOir').onclick = () => { if (girando) return; tocar(K().meta, null, { pre: true }); dice('Así tiene que sonar.'); };
+  $('bOir').onclick = () => { if (girando) return; tocar(K().meta, null); dice('Así tiene que sonar.'); };
   $('bPista').onclick = pista;
   $('bVer').onclick = () => { viendo = !viendo; if (viendo) { ayudado = true; guardar(); } pintar(); };
   $('cancion').onclick = () => { sabido = true; pintar(); };
