@@ -48,9 +48,11 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
 .sel{position:absolute;top:-5px;bottom:-5px;border:4px solid var(--rosa);pointer-events:none}
 .sel i{position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;background:var(--rosa);clip-path:polygon(0 50%,55% 0,55% 32%,100% 32%,100% 68%,55% 68%,55% 100%)}
 .sel i:first-child{left:-11px}.sel i:last-child{right:-11px;transform:scaleX(-1)}
+.tuerce{position:absolute;top:-9px;bottom:-9px;width:14px;margin-left:-7px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none'%3E%3Cpath d='M0-5 5 0 15 10 5 20 0 25' stroke='%232b1b4d' stroke-width='9'/%3E%3Cpath d='M0-5 5 0 15 10 5 20 0 25' stroke='%23ff3d2e' stroke-width='4'/%3E%3C/svg%3E") center/14px 14px repeat-y}
 .cabezal{position:absolute;top:-8px;bottom:-8px;width:4px;margin-left:-2px;background:var(--azul);pointer-events:none}
 .cabezal::before{content:"";position:absolute;left:-5px;top:-4px;border:7px solid transparent;border-top-color:var(--azul)}
 .numeros{display:grid;margin-top:9px;text-align:center;font-weight:900;font-size:14px;color:#6b5a93}
+.numeros .tor{color:#b3001b;background:#ffd3cc}
 .numeros .on{color:#fff;background:var(--rosa)}
 .numeros .suena{color:#fff;background:var(--azul)}
 .msg{min-height:2.7em;margin:8px 0 10px;font-size:16px;line-height:1.35;font-weight:800;text-align:center;display:flex;align-items:center;justify-content:center;text-wrap:balance}
@@ -103,7 +105,7 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
 .ej.mal .tira::after,.ej.bien .tira::after{content:"";box-sizing:border-box;position:absolute;left:25%;width:37.5%;top:-4px;height:72px;border:4px solid var(--rosa);pointer-events:none}
 .ej.bien .tira::after{border-color:var(--verde)}
 #bJugar{--f:#ffd21a;display:block;margin:18px auto 6px;padding:11px 26px;font-size:17px}
-.msg button{text-decoration:underline;text-underline-offset:3px;color:#c2185b;padding:4px 2px}
+.msg button{text-decoration:underline;text-underline-offset:3px;color:#c2185b;padding:4px 2px;margin:-4px 0}
 .leyenda{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
 .leyenda span{padding:2px 9px;font-weight:900;border:2px solid var(--t)}
 .papel{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
@@ -127,6 +129,7 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
     <div class="mesa">
       <div id="cinta" class="cinta" tabindex="0" role="group" aria-label="Cinta de ocho casillas. Flechas para moverte, mayúsculas y flechas para alargar el trozo"></div>
       <div id="sel" class="sel" hidden><i></i><i></i></div>
+      <div id="tuerce" class="tuerce" hidden></div>
       <div id="cabezal" class="cabezal" hidden></div>
     </div>
     <div id="numeros" class="numeros" aria-hidden="true"></div>
@@ -161,7 +164,7 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
     <h3>Si te atascas</h3>
     <ul>
       <li><b><i data-ico="ver"></i>Ver la buena</b> pone la cinta correcta encima de la tuya, para comparar los dibujos sin usar el oído.</li>
-      <li><b><i data-ico="pista"></i>Pista</b> dice dónde empieza el siguiente trozo. Si la pulsas otra vez, lo marca entero.</li>
+      <li><b><i data-ico="pista"></i>Pista</b> va de menos a más. Primero señala un sitio donde la canción se tuerce. Si la pulsas otra vez, dice cuántos giros quedan y en qué casilla empieza el siguiente. A la tercera, marca el trozo entero.</li>
     </ul>
     <h3>Y además</h3>
     <ul>
@@ -254,6 +257,13 @@ const Motor = (() => {
     for (let i = 0; i + 1 < n; i++) if (!J[e[i] * N + e[i + 1]]) m++;
     return m;
   }
+  /* Un sitio donde la cinta se tuerce: i = entre las casillas i e i+1 (de cero en adelante), -1 = el principio, n-1 = el final; null si todo casa.
+     Con el giro siguiente en la mano, mejor uno de sus dos bordes. */
+  function tuerce(k, e, conV, giro) {
+    const J = k.junta[conV ? 1 : 0], n = k.n, mala = (i) => i < 0 ? e[0] !== k.meta[0] : i === n - 1 ? e[i] !== k.meta[i] : !J[e[i] * k.N + e[i + 1]], dentro = [...Array(n - 1).keys()];
+    const l = [...(giro ? [giro[0] - 1, giro[1]].filter((i) => i >= 0 && i < n - 1) : []), ...dentro, -1, n - 1], q = l.find(mala);
+    return q === undefined ? null : q;
+  }
   const cota = (k, e, conV) => igual(e, k.meta) ? 0 : Math.max(1, Math.ceil(malas(k, e, conV) / 2));
 
   /* Camino más corto hasta la canción buena (profundización con cota admisible).
@@ -306,7 +316,7 @@ const Motor = (() => {
     const id = ORDEN[(d * 7) % ORDEN.length], [conV, min] = GRADO[f.getDay()];
     for (let m = min; m > 4; m--) { const e = revolver(id, conV, m, d * 131 + m); if (e) return { id, conV, min: m, est: e }; }
   }
-  return { CANCIONES, ORDEN, NOMBRES, cinta, girar, igual, malas, cota, resolver, revolver, delDia, azar, midi, color };
+  return { CANCIONES, ORDEN, NOMBRES, cinta, girar, igual, malas, tuerce, cota, resolver, revolver, delDia, azar, midi, color };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
 /* Lo escribe generar.js. est = compases por sonido, según Motor.cinta(id). */
@@ -643,7 +653,7 @@ const Papelillos = (() => {
   const rot = (b, i, t) => { b.innerHTML = icono(i) + (t ? `<span>${t}</span>` : ''); };
 
   /* ---------- partida ---------- */
-  let P = null, est = null, hist = [], sel = null, tierna = false, ayudado = false, fin = false, viendo = false, sabido = false, girando = false, paso = 0;
+  let P = null, est = null, hist = [], sel = null, tierna = false, ayudado = false, fin = false, viendo = false, sabido = false, girando = false, paso = 0, roto = null;
   let mudo = lee('mudo', false), rapido = lee('rapido', false), logros = lee('logros', {});
   const hoy = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
   /* 29-dic-2026: todas revueltas de nuevo, más difíciles. La «b» evita dar por hecha una cinta que se hizo con la fácil. */
@@ -657,7 +667,7 @@ const Papelillos = (() => {
   const K = () => Motor.cinta(P.id);
 
   function empezar(p, repetir) {
-    parar(); Papelillos.limpia(); P = p; hist = []; est = p.est.slice(); sel = null; tierna = false; ayudado = false; fin = false; viendo = false; sabido = !!p.titulo; paso = 0; girando = false; Escena.estado.fiesta = false;
+    parar(); Papelillos.limpia(); P = p; hist = []; est = p.est.slice(); sel = null; tierna = false; ayudado = false; fin = false; viendo = false; sabido = !!p.titulo; paso = 0; roto = null; girando = false; Escena.estado.fiesta = false;
     const g = lee('partida', null);
     if (!repetir && g && g.clave === p.clave && Array.isArray(g.hist)) { for (const [i, j, op] of g.hist) { est = Motor.girar(K(), est, i, j, op); hist.push([i, j, op]); } ayudado = !!g.ayudado; if (Motor.igual(est, K().meta)) { hist = []; est = p.est.slice(); ayudado = false; } }
     guardar(); montarCinta(); pintar(); niveles();
@@ -703,7 +713,13 @@ const Papelillos = (() => {
     k.meta.forEach((s) => { const h = document.createElement('canvas'); t.append(h); dibuja(h, k.sonidos[s], k, { mini: true }); });
   }
   const caja = (i) => { const h = hojas[i], m = $('cinta').parentElement.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - m.left, w: r.width }; };
+  /* la pista suave: dónde se tuerce la canción */
+  function pintarTuerce() {
+    const t = $('tuerce'), no = roto === null || fin; t.hidden = no; [...$('numeros').children].slice(-8).forEach((e, i) => e.classList.toggle('tor', !no && (i === roto || i === roto + 1)));
+    if (!no) { const c = caja(Math.max(0, roto)); t.style.left = c.x + (roto < 0 ? 0 : c.w) + 'px'; }
+  }
   function pintarSel() {
+    pintarTuerce();
     const s = $('sel'); s.hidden = !sel || fin; const num = [...$('numeros').children].slice(-8); num.forEach((e, i) => e.classList.toggle('on', !!sel && !fin && i >= sel[0] && i <= sel[1]));
     if (!sel || fin) return; const a = caja(sel[0]), b = caja(sel[1]); s.style.left = a.x - 3 + 'px'; s.style.width = b.x + b.w - a.x + 6 + 'px';
   }
@@ -754,7 +770,7 @@ const Papelillos = (() => {
 
   /* ---------- elegir y girar ---------- */
   function elegir(s, nueva) {
-    if (fin || girando) return; sel = s; tierna = nueva !== false; paso = 0; pintarSel(); if (!son) botonTocar();
+    if (fin || girando) return; sel = s; tierna = nueva !== false; pintarSel(); if (!son) botonTocar();
     if (s) dice(`Trozo: <b>${tramo(...s)}</b>. ${P.conV ? '¿Del revés o cabeza abajo?' : 'Dale la vuelta con <b>Del revés</b>.'}`);
   }
   const duerme = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -763,7 +779,7 @@ const Papelillos = (() => {
     if (!sel) { dice('Primero elige un trozo: toca una casilla, o arrastra por varias.'); return; }
     const [a, b] = sel, k = K(), r = Motor.girar(k, est, a, b, op);
     if (Motor.igual(r, est)) { dice(`Ese trozo suena igual ${op === 'H' ? 'del revés' : 'cabeza abajo'}. No gasta giro.`); return; }
-    parar(); girando = true; Sonido.giro(); est = r; hist.push([a, b, op]); guardar(); $('cuenta').textContent = `Giros: ${hist.length} · se puede en ${P.min}`; $('sel').hidden = true;
+    parar(); girando = true; Sonido.giro(); est = r; hist.push([a, b, op]); guardar(); $('cuenta').textContent = `Giros: ${hist.length} · se puede en ${P.min}`; $('sel').hidden = true; paso = 0; roto = null; pintarTuerce();
     const p = P; await animar(a, b, op, k); if (P !== p) return;
     girando = false; tierna = false; paso = 0;
     if (Motor.igual(est, k.meta)) { ganar(); return; }
@@ -776,14 +792,16 @@ const Papelillos = (() => {
     if (op === 'V' && !P.tapada) for (let i = a; i <= b; i++) dibuja(hojas[i], k.sonidos[est[i]], k, { volteada: true });
     await duerme(ms / 2 + 20); an.forEach((x) => x.cancel()); for (let i = a; i <= b; i++) { hojas[i].style.cssText = ''; } pintarCinta();
   }
-  function deshacer() { if (!hist.length || girando || fin) return; parar(); const [i, j, op] = hist.pop(); est = Motor.girar(K(), est, i, j, op); sel = [i, j]; tierna = false; paso = 0; guardar(); Sonido.toque(); pintar(); dice('Giro deshecho.'); }
+  function deshacer() { if (!hist.length || girando || fin) return; parar(); const [i, j, op] = hist.pop(); est = Motor.girar(K(), est, i, j, op); sel = [i, j]; tierna = false; paso = 0; roto = null; guardar(); Sonido.toque(); pintar(); dice('Giro deshecho.'); }
 
   /* ---------- pista ---------- */
   function pista() {
     if (girando || fin) return; parar(); const s = Motor.resolver(K(), est, P.conV, 60000); ayudado = true; guardar();
+    /* de menos a más: dónde se tuerce, por dónde empezar, el trozo entero */
+    if (paso === 0) { paso = 1; roto = Motor.tuerce(K(), est, P.conV, s && s[0]); if (roto !== null) { pintarTuerce(); dice((roto < 0 ? 'La canción no empieza por la casilla <b>1</b>.' : roto === 7 ? 'La canción no acaba en la casilla <b>8</b>.' : `Se tuerce entre la casilla <b>${roto + 1}</b> y la <b>${roto + 2}</b>.`) + ' Otra pista te dice más.'); return; } }
     if (!s) { dice('Te has alejado bastante. Deshaz un par de giros y vuelve a pedirme pista.'); return; }
     const [a, b, op] = s[0], como = op === 'H' ? '<b>Del revés</b>' : '<b>Cabeza abajo</b>';
-    if (paso === 0) { paso = 1; dice(`Queda${s.length === 1 ? '' : 'n'} ${s.length} giro${s.length === 1 ? '' : 's'}. El siguiente empieza en la casilla <b>${a + 1}</b>. Otra pista te enseña el trozo.`); }
+    if (paso === 1) { paso = 2; dice(`Queda${s.length === 1 ? '' : 'n'} ${s.length} giro${s.length === 1 ? '' : 's'}. Empieza por la casilla <b>${a + 1}</b>. Otra pista marca el trozo.`); }
     else { sel = [a, b]; tierna = false; pintarSel(); botonTocar(); dice(`Gira ${tramo(a, b)}: ${como}.`); }
   }
 
