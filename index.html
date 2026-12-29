@@ -171,7 +171,7 @@ h1 b{font-weight:400;-webkit-text-stroke:.34em var(--t);paint-order:stroke fill}
       <li>Cada agujero de la cinta es una nota: más arriba, más aguda; más largo, más dura. Cada color es siempre la misma nota.</li>
       <li>Con un trozo elegido, <b>Tocar</b> toca solo ese trozo.</li>
       <li><b><i data-ico="V"></i>Cabeza abajo</b> cambia lo agudo por lo grave. Solo sale en algunas cintas, desde la 13.</li>
-      <li>Si la cinta empieza con un trozo lila, ese está bien y no se mueve.</li>
+      <li>Si la cinta empieza con un <b>trozo lila</b>, ese está bien y no se gira. Te sirve de guía: puedes elegirlo para oírlo, solo o junto con las casillas que lo siguen.</li>
       <li><b class="est">★</b> Ganas la estrella si arreglas la cinta con los giros justos, sin <b>Pista</b> ni <b>Ver la buena</b>. <b>Oír la buena</b> no quita la estrella.</li>
     </ul>
     <p id="leyenda" class="leyenda"></p>
@@ -719,7 +719,7 @@ const Papelillos = (() => {
     if (!repetir && g && g.clave === p.clave && Array.isArray(g.hist)) { for (const [i, j, op] of g.hist) { est = Motor.girar(K(), est, i, j, op); hist.push([i, j, op]); } ayudado = !!g.ayudado; if (Motor.igual(est, K().meta)) { hist = []; est = p.est.slice(); ayudado = false; } }
     guardar(); montarCinta(); pintar(); niveles(); preparaSon();
     const n = p.i;
-    dice(hist.length ? 'Sigues donde lo dejaste.' : !Object.keys(logros).length ? '¿Primera vez? Mira <button data-como>Cómo se juega</button> o pulsa <b>Tocar</b> y escucha.' : n === 0 ? 'Pulsa <b>Tocar</b> y escucha: hay trozos pegados del revés.' : n === 12 ? 'Novedad: aquí hay trozos pegados <b>cabeza abajo</b>, con lo agudo y lo grave cambiados.' : n === 18 ? 'Cinta tapada: aquí solo valen tus oídos.' : 'Escucha la cinta y busca dónde se tuerce.');
+    dice(hist.length ? 'Sigues donde lo dejaste.' : !Object.keys(logros).length ? '¿Primera vez? Mira <button data-como>Cómo se juega</button> o pulsa <b>Tocar</b> y escucha.' : n === 0 ? 'Pulsa <b>Tocar</b> y escucha: hay trozos pegados del revés.' : n === 12 ? 'Novedad: aquí hay trozos pegados <b>cabeza abajo</b>, con lo agudo y lo grave cambiados.' : n === 18 ? 'Cinta tapada: aquí solo valen tus oídos.' : K().pre.length ? 'El trozo lila está bien y te sirve de guía: tócalo para elegirlo y oírlo.' : 'Escucha la cinta y busca dónde se tuerce.');
   }
   const guardar = () => graba('partida', { clave: P.clave, nivel: P.i, semilla: P.semilla, hist, ayudado });
   const dice = (t) => { $('msg').innerHTML = '<span>' + t + '</span>'; };
@@ -751,7 +751,7 @@ const Papelillos = (() => {
     for (let i = 0; i < k.n; i++) { const h = document.createElement('canvas'); c.append(h); hojas.push(h); const s = document.createElement('span'); s.textContent = i + 1; n.append(s); }
   }
   function pintarCinta() {
-    const k = K(), pre = document.querySelector('#cinta .pre'); if (pre) dibuja(pre, k.pre, k, { fija: true, ancho: LW * Math.max(.5, durPre(k) / k.u) });
+    const k = K(), pre = lila(); if (pre) dibuja(pre, k.pre, k, { fija: true, ancho: LW * Math.max(.5, durPre(k) / k.u) });
     hojas.forEach((h, i) => dibuja(h, k.sonidos[est[i]], k, { tapada: P.tapada && !fin }));
   }
   function pintarBuena() {
@@ -759,7 +759,9 @@ const Papelillos = (() => {
     const k = K(), t = b.querySelector('.tira'); t.textContent = ''; t.style.gridTemplateColumns = 'repeat(8,1fr)';
     k.meta.forEach((s) => { const h = document.createElement('canvas'); t.append(h); dibuja(h, k.sonidos[s], k, { mini: true }); });
   }
-  const caja = (i) => { const h = hojas[i], m = $('cinta').parentElement.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - m.left, w: r.width }; };
+  /* la casilla -1 es el trozo lila del principio: se puede elegir y oír, pero no girar */
+  const lila = () => document.querySelector('#cinta .pre');
+  const caja = (i) => { const h = i < 0 ? lila() : hojas[i], m = $('cinta').parentElement.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - m.left, w: r.width }; };
   /* la pista suave: dónde se tuerce la canción */
   function pintarTuerce() {
     const t = $('tuerce'), no = roto === null || fin; t.hidden = no; [...$('numeros').children].slice(-8).forEach((e, i) => e.classList.toggle('tor', !no && (i === roto || i === roto + 1)));
@@ -767,7 +769,7 @@ const Papelillos = (() => {
   }
   function pintarSel() {
     pintarTuerce();
-    const s = $('sel'); s.hidden = !sel || fin; const num = [...$('numeros').children].slice(-8); num.forEach((e, i) => e.classList.toggle('on', !!sel && !fin && i >= sel[0] && i <= sel[1]));
+    const s = $('sel'); s.hidden = !sel || fin; const num = [...$('numeros').children].slice(-8); num.forEach((e, i) => e.classList.toggle('on', !!sel && !fin && i >= sel[0] && i <= sel[1])); if (lila()) $('numeros').firstChild.classList.toggle('on', !!sel && !fin && sel[0] < 0);
     if (!sel || fin) return; const a = caja(sel[0]), b = caja(sel[1]); s.style.left = a.x - 3 + 'px'; s.style.width = b.x + b.w - a.x + 6 + 'px';
   }
   function pintar() {
@@ -789,7 +791,8 @@ const Papelillos = (() => {
     const cab = $('cabezal'), num = [...$('numeros').children].slice(-8), paso = () => {
       if (son !== yo) return; const a = Sonido.reloj();
       while (q < lista.length && lista[q].t <= a) Escena.pulsa(lista[q++].g);
-      if (desde !== null && a >= tPre) { let c = 0; while (c + 1 < ini.length && ini[c + 1] <= a) c++; const b = caja(desde + c), f = Math.min(1, (a - ini[c]) / (k.u * v)); cab.hidden = false; cab.style.left = b.x + b.w * f + 'px'; num.forEach((e, i) => e.classList.toggle('suena', i === desde + c)); }
+      if (desde === 0 && tPre && a >= 0 && a < tPre) { const b = caja(-1); cab.hidden = false; cab.style.left = b.x + b.w * a / tPre + 'px'; }
+      if (desde !== null && a >= tPre && ini.length) { let c = 0; while (c + 1 < ini.length && ini[c + 1] <= a) c++; const b = caja(desde + c), f = Math.min(1, (a - ini[c]) / (k.u * v)); cab.hidden = false; cab.style.left = b.x + b.w * f + 'px'; num.forEach((e, i) => e.classList.toggle('suena', i === desde + c)); }
       if (a >= t + .15) { const f = yo.fin; parar(true); if (f) f(); return; }
       requestAnimationFrame(paso);
     }; requestAnimationFrame(paso);
@@ -812,18 +815,20 @@ const Papelillos = (() => {
 
   function pulsarTocar() {
     if (girando) return; if (son) { parar(); return; }
-    if (sel) tocar(est.slice(sel[0], sel[1] + 1), sel[0]); else tocar(est, 0, { pre: true, alAcabar: () => { if (P.i === 0 && !hist.length && !sel) dice('¿Dónde se tuerce? Toca la casilla donde empieza lo raro y luego la última.'); } });
+    if (sel && sel[0] < 0) tocar(est.slice(0, sel[1] + 1), 0, { pre: true }); else if (sel) tocar(est.slice(sel[0], sel[1] + 1), sel[0]); else tocar(est, 0, { pre: true, alAcabar: () => { if (P.i === 0 && !hist.length && !sel) dice('¿Dónde se tuerce? Toca la casilla donde empieza lo raro y luego la última.'); } });
   }
 
   /* ---------- elegir y girar ---------- */
   function elegir(s, nueva) {
     if (fin || girando) return; sel = s; tierna = nueva !== false; pintarSel(); if (!son) botonTocar();
-    if (s) dice(`Trozo: <b>${tramo(...s)}</b>. ${P.conV ? '¿Del revés o cabeza abajo?' : 'Dale la vuelta con <b>Del revés</b>.'}`);
+    if (s && s[0] < 0) dice(s[1] < 0 ? 'El trozo lila está bien y no se gira. Pulsa <b>Tocar trozo</b> para oírlo.' : `Del trozo lila a la casilla <b>${s[1] + 1}</b>, solo para escuchar. El lila no se gira.`);
+    else if (s) dice(`Trozo: <b>${tramo(...s)}</b>. ${P.conV ? '¿Del revés o cabeza abajo?' : 'Dale la vuelta con <b>Del revés</b>.'}`);
   }
   const duerme = (ms) => new Promise((r) => setTimeout(r, ms));
   async function girar(op) {
     if (fin || girando) return; if (op === 'V' && !P.conV) return;
     if (!sel) { dice('Primero elige un trozo: toca una casilla, o arrastra por varias.'); return; }
+    if (sel[0] < 0) { dice('El trozo lila no se gira. Elige solo casillas con número.'); return; }
     const [a, b] = sel, k = K(), r = Motor.girar(k, est, a, b, op);
     if (Motor.igual(r, est)) { dice(`Ese trozo suena igual ${op === 'H' ? 'del revés' : 'cabeza abajo'}. No gasta giro.`); return; }
     parar(); girando = true; Sonido.giro(); est = r; hist.push([a, b, op]); guardar(); $('cuenta').textContent = `Giros: ${hist.length} · se puede en ${P.min}`; $('sel').hidden = true; paso = 0; roto = null; pintarTuerce();
@@ -883,7 +888,7 @@ const Papelillos = (() => {
 
   /* ---------- dedo, ratón y teclado ---------- */
   const cinta = $('cinta'); let dedo = null;
-  const cual = (e) => { let m = 0; hojas.forEach((h, i) => { if (e.clientX >= h.getBoundingClientRect().left) m = i; }); return m; };
+  const cual = (e) => { let m = lila() ? -1 : 0; hojas.forEach((h, i) => { if (e.clientX >= h.getBoundingClientRect().left) m = i; }); return m; };
   cinta.addEventListener('pointerdown', (e) => { if (fin || girando || e.button) return; dedo = { p: cual(e), va: false }; try { cinta.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } });
   cinta.addEventListener('pointermove', (e) => { if (!dedo) return; const q = cual(e); if (q !== dedo.p) dedo.va = true; if (dedo.va) { const n = [Math.min(q, dedo.p), Math.max(q, dedo.p)]; if (!sel || n[0] !== sel[0] || n[1] !== sel[1]) { elegir(n, false); Sonido.toque(); } } });
   cinta.addEventListener('pointerup', () => { if (!dedo) return; const { p, va } = dedo; dedo = null; if (va) return; Sonido.toque(); const una = sel && sel[0] === sel[1] && tierna;
@@ -892,7 +897,7 @@ const Papelillos = (() => {
   addEventListener('keydown', (e) => {
     if (!P) return; const z = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && z === 'z') { e.preventDefault(); deshacer(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (z === 'arrowleft' || z === 'arrowright') { if (fin) return; e.preventDefault(); const d = z === 'arrowright' ? 1 : -1; if (!sel) elegir(d > 0 ? [0, 0] : [7, 7]); else if (e.shiftKey) { const b = sel[1] + d; if (b < 8 && b >= sel[0]) elegir([sel[0], b]); } else { const p = Math.max(0, Math.min(7, (d > 0 ? sel[1] : sel[0]) + d)); elegir([p, p]); } }
+    if (z === 'arrowleft' || z === 'arrowright') { if (fin) return; e.preventDefault(); const d = z === 'arrowright' ? 1 : -1; if (!sel) elegir(d > 0 ? [0, 0] : [7, 7]); else if (e.shiftKey) { const b = sel[1] + d; if (b < 8 && b >= sel[0]) elegir([sel[0], b]); } else { const p = Math.max(lila() ? -1 : 0, Math.min(7, (d > 0 ? sel[1] : sel[0]) + d)); elegir([p, p]); } }
     else if (e.key === ' ' && !(e.target.closest && e.target.closest('button,summary'))) { e.preventDefault(); if (!fin) pulsarTocar(); }
     else if (z === 'r') girar('H'); else if (z === 'c') girar('V'); else if (e.key === 'Escape' && sel) elegir(null);
   });
